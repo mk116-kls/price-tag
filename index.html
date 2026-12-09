@@ -209,7 +209,7 @@ function add(it){
  S.last={...it,size:S.size,n:S.qty};save();render()}
 function scan(v){v=v.trim();if(!v)return;
  const it=IDX.get(v)||IDX.get(v.replace(/^0+/,""));
- if(!it){toast("ไม่พบสินค้า: "+v);return null}add(it);return it}
+ if(!it){toast("ไม่พบสินค้า: "+v+" (ฐานข้อมูล "+DB.length+" รายการ)");return null}add(it);return it}
 let tq=0,fast=0,lastK=0;
 $("q").addEventListener("input",e=>{const n=Date.now();fast=(n-lastK<50)?fast+1:0;lastK=n;clearTimeout(tq);const v=e.target.value.trim();
  if(fast>=4&&/^\d{6,}$/.test(v))tq=setTimeout(()=>{scan(e.target.value);e.target.value=""},120)});
@@ -228,7 +228,7 @@ function pluUpdate(){const v=$("pIn").value.replace(/\D/g,"");$("pIn").value=v;
  const p=v.padStart(4,"0");
  $("ean").innerHTML=v?`2100<b>${p}</b>${"0".repeat(13)}`:"";
  pluItem=v?(PLU[String(+v)]||plub(p)):null;
- $("pRes").innerHTML=!v?'<span style="color:var(--mut)">พิมพ์รหัส PLU 1–4 หลัก</span>':pluItem?`<b>Art ${pluItem.art}</b><br>${esc(pluItem.name)}`:"ไม่พบ PLU นี้ (ต้องมีไฟล์ plu.csv)";
+ $("pRes").innerHTML=!v?'<span style="color:var(--mut)">พิมพ์รหัส PLU 1–4 หลัก</span>':pluItem?`<b>Art ${pluItem.art}</b><br>${esc(pluItem.name)}`:"ไม่พบ PLU นี้";
  $("pAdd").disabled=!pluItem}
 $("pluBtn").onclick=()=>{$("pSz").textContent=S.size;$("pQ").textContent=S.qty;$("pIn").value="";pluUpdate();$("pluOv").classList.add("show");setTimeout(()=>$("pIn").focus(),50)};
 $("pIn").oninput=pluUpdate;
@@ -262,7 +262,7 @@ async function load(f){const res=await fetch(f,{cache:"no-cache"});if(!res.ok)th
   H.forEach((h,i)=>{if(/dept/.test(h))return;if(/bar/.test(h))ci.bc=i;else if(/art|item|รหัส/.test(h))ci.art=i;else if(/desc|name|ชื่อ|รายละเอียด/.test(h))ci.name=i});
   if(ci.art<0)ci=H.length>=4?{bc:1,art:2,name:3}:{art:0,bc:1,name:2};
   const A=[];for(const x of R){const a=(x[ci.art]||"").trim();if(a)A.push({art:a,bc:ci.bc>=0?(x[ci.bc]||"").trim():"",name:ci.name>=0?(x[ci.name]||"").trim():""})}
-  if(A.length){DB.length=0;for(const a of A)DB.push(a);$("dbs").textContent="โหลดเมื่อ "+new Date().toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · อัปเดตแล้ว"}else $("dbs").textContent="อ่านไฟล์ได้แต่ไม่พบข้อมูล ตรวจหัวคอลัมน์ · ใช้ข้อมูลตัวอย่าง"}catch(e){$("dbs").textContent="ไม่พบไฟล์ item.csv · ใช้ข้อมูลตัวอย่าง"}
+  if(A.length){DB.length=0;for(const a of A)DB.push(a);$("dbs").textContent="โหลดเมื่อ "+new Date().toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · อัปเดตแล้ว · แถวแรก: Art "+A[0].art+" / Barcode "+A[0].bc}else $("dbs").textContent="อ่านไฟล์ได้แต่ไม่พบข้อมูล ตรวจหัวคอลัมน์ · ใช้ข้อมูลตัวอย่าง"}catch(e){$("dbs").textContent="ไม่พบไฟล์ item.csv · ใช้ข้อมูลตัวอย่าง"}
  idx();
  try{const R=await load("plu.csv");R.shift();for(const x of R){const p=String(+(x[0]||"").trim());if(p!=="NaN"&&x[1])PLU[p]={art:x[1].trim(),name:(x[2]||"").trim()}}}catch(e){}
  render()})();
