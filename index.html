@@ -158,6 +158,7 @@ const DB=[
 const PLU={"83":{art:"9204",name:"ซาลารี่ นอก ยกกก.ละ"},"112":{art:"9318",name:"มะม่วงน้ำดอกไม้ กก.ละ"},"205":{art:"9477",name:"หมูสามชั้น กก.ละ"}};
 const DEPTS=[["🥬","FRUIT & VEGETABLES"],["🥩","BUTCHERY"],["🐟","FISH"],["🥖","BAKERY"],["🧊","FROZEN"],null,["🥫","DRY FOOD"],["🔌","NON FOOD"]];
 const SIZES=["A3","A4","A5","A6"];
+const CFG={https://docs.google.com/spreadsheets/d/1_su8auwhGKSDsnleSywsV9DzDnBAqi69bimLaBwWsWA/edit?gid=102420871#gid=102420871:"",https://script.google.com/macros/s/AKfycbygx2dPxotKMm81U7Cd72ITHmli_QvnzeHwlEzAktNu_GkAj1GlZVG5u-0zOpeZe9uLLw/exec:""};
 let S={user:"",dept:"",sub:"",size:"A5",qty:1,items:[],last:null};
 try{const r=localStorage.getItem("ps_state");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const $=id=>document.getElementById(id);
@@ -206,7 +207,8 @@ $("kb").onclick=()=>{const q=$("q");q.inputMode=q.inputMode==="none"?"text":"non
 function add(it){
  const ex=S.items.find(x=>x.art===it.art&&x.size===S.size);
  if(ex)ex.n+=S.qty;else S.items.unshift({art:it.art,bc:it.bc,name:it.name,size:S.size,n:S.qty});
- S.last={...it,size:S.size,n:S.qty};save();render()}
+ S.last={...it,size:S.size,n:S.qty};save();render();logReq(it)}
+function logReq(it){if(!CFG.logUrl)return;try{fetch(CFG.logUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({user:S.user,dept:S.dept,size:S.size,qty:S.qty,art:it.art,barcode:it.bc,name:it.name})}).catch(()=>{})}catch(e){}}
 function scan(v){v=v.trim();if(!v)return;
  const it=IDX.get(v)||IDX.get(v.replace(/^0+/,""));
  if(!it){toast("ไม่พบสินค้า: "+v+" (ฐานข้อมูล "+DB.length+" รายการ)");return null}add(it);return it}
@@ -256,13 +258,13 @@ if(S.user){$("setup").classList.remove("show")}
 const IDX=new Map();
 function idx(){IDX.clear();for(const d of DB){IDX.set(d.art,d);if(d.bc)IDX.set(d.bc,d)}}
 function csv(t){t=t.replace(/^\uFEFF/,"");const L=t.split("\n",1)[0];const D=[",",";","\t"].map(s=>[s,L.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];const R=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===D){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";if(r.length>1||r[0])R.push(r);r=[]}else c+=ch}if(c||r.length){r.push(c);R.push(r)}return R}
-async function load(f){const res=await fetch(f,{cache:"no-cache"});if(!res.ok)throw 0;return csv(await res.text())}
+async function load(f){const res=await fetch(f,{cache:"no-cache"});if(!res.ok)throw 0;const tx=await res.text();if(/^\s*</.test(tx))throw 0;return csv(tx)}
 (async()=>{
- try{const R=await load("item.csv").catch(()=>load("products.csv"));const H=R.shift().map(h=>h.toLowerCase().trim());let ci={art:-1,bc:-1,name:-1};
+ try{const R=await (CFG.sheetCsv?load(CFG.sheetCsv).catch(()=>load("item.csv")):load("item.csv")).catch(()=>load("products.csv"));const H=R.shift().map(h=>h.toLowerCase().trim());let ci={art:-1,bc:-1,name:-1};
   H.forEach((h,i)=>{if(/dept/.test(h))return;if(/bar/.test(h))ci.bc=i;else if(/art|item|รหัส/.test(h))ci.art=i;else if(/desc|name|ชื่อ|รายละเอียด/.test(h))ci.name=i});
   if(ci.art<0)ci=H.length>=4?{bc:1,art:2,name:3}:{art:0,bc:1,name:2};
   const A=[];for(const x of R){const a=(x[ci.art]||"").trim();if(a)A.push({art:a,bc:ci.bc>=0?(x[ci.bc]||"").trim():"",name:ci.name>=0?(x[ci.name]||"").trim():""})}
-  if(A.length){DB.length=0;for(const a of A)DB.push(a);$("dbs").textContent="โหลดเมื่อ "+new Date().toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · อัปเดตแล้ว · แถวแรก: Art "+A[0].art+" / Barcode "+A[0].bc}else $("dbs").textContent="อ่านไฟล์ได้แต่ไม่พบข้อมูล ตรวจหัวคอลัมน์ · ใช้ข้อมูลตัวอย่าง"}catch(e){$("dbs").textContent="ไม่พบไฟล์ item.csv · ใช้ข้อมูลตัวอย่าง"}
+  if(A.length){DB.length=0;for(const a of A)DB.push(a);$("dbs").textContent="โหลดเมื่อ "+new Date().toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · อัปเดตแล้ว · แถวแรก: Art "+A[0].art+" / Barcode "+A[0].bc}else $("dbs").textContent="อ่านไฟล์ได้แต่ไม่พบข้อมูล ตรวจหัวคอลัมน์ · ใช้ข้อมูลตัวอย่าง"}catch(e){$("dbs").textContent="โหลดข้อมูลไม่สำเร็จ (Sheet หรือ item.csv) · ใช้ข้อมูลตัวอย่าง"}
  idx();
  try{const R=await load("plu.csv");R.shift();for(const x of R){const p=String(+(x[0]||"").trim());if(p!=="NaN"&&x[1])PLU[p]={art:x[1].trim(),name:(x[2]||"").trim()}}}catch(e){}
  render()})();
