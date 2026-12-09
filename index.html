@@ -13,7 +13,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai",system-ui,sans-serif;display:flex;justify-content:center}
-#app{width:100%;max-width:440px;min-height:100vh;background:var(--bg)}
+#app{width:100%;min-height:100vh;background:var(--bg)}
 .top{background:var(--pur);transition:background .25s;color:#fff;padding:12px 14px 14px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
 .row{display:flex;align-items:center;gap:10px}
 .logo{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:18px}
@@ -23,9 +23,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
 .sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(0,0,0,.2);padding:4px;border-radius:14px}
 .sizes button{border:0;background:transparent;color:#fff;border-radius:11px;padding:10px 0;font:inherit;font-weight:700;font-size:15px;cursor:pointer;position:relative}
 .sizes button.on{background:#fff;color:var(--pur)}
-.sizes i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;background:currentColor;opacity:.9}
+.sizes i{display:inline-block;width:var(--w);height:var(--h);border-radius:3px;margin-right:8px;border:1.5px solid var(--c);vertical-align:-1px}
+.sizes button.on i{background:var(--c2);border-color:var(--c2)}
+.sizes button[data-s="A3"]{--c:#93c5fd;--c2:#2563eb;--w:20px;--h:14px}
+.sizes button[data-s="A4"]{--c:#6ee7b7;--c2:#059669;--w:16px;--h:12px}
+.sizes button[data-s="A5"]{--c:#c4b5fd;--c2:#7c3aed;--w:12px;--h:9px}
+.sizes button[data-s="A6"]{--c:#fdba74;--c2:#ea580c;--w:9px;--h:7px}
 .sizes small{position:absolute;top:2px;right:6px;font-size:9px;opacity:.6;font-weight:400}
-.wrap{padding:12px;display:grid;gap:12px}
+.wrap{padding:12px;display:grid;gap:12px;max-width:640px;margin:0 auto;width:100%}
 .card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .last{background:var(--tint);border-radius:14px;padding:14px;border-left:4px solid var(--pur2);margin-bottom:12px}
 .last .art{font-family:ui-monospace,Menlo,monospace;font-size:34px;font-weight:700;color:var(--pur2)}
@@ -33,9 +38,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
 .badge{font-size:12px;font-weight:600;border-radius:14px;padding:4px 10px;color:#fff;background:var(--pur)}
 .ok{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--pur2)}
 .empty{color:var(--mut);text-align:center;padding:14px;font-size:14px}
+.rdy{border:1.5px dashed var(--border-d,#c9d1cd);border-radius:14px;padding:16px;background:var(--bg);margin-bottom:12px}
+.rtag{display:inline-flex;gap:6px;background:var(--card);border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600}
 .scan{display:flex;gap:8px}
-.scan input{flex:1;min-width:0;border:2px solid var(--pur2);border-radius:14px;padding:13px;font:inherit;font-size:16px;background:var(--card);color:var(--ink);outline:0}
-.sq{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:0 14px;font:inherit;font-weight:700;color:var(--pur2);cursor:pointer}
+.scan input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:16px;padding:14px 14px 14px 48px;font:inherit;font-size:16px;background:var(--card) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7872' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 9v6M11 9v6M13.5 9v6M16 9v6'/></svg>") no-repeat 15px center/24px;color:var(--ink);outline:0;transition:border-color .15s,box-shadow .15s}
+.scan input::placeholder{color:var(--mut);font-weight:500}
+.scan input:focus{border-color:var(--pur2);box-shadow:0 0 0 1px var(--pur2)}
+.sq{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:0 11px;font:inherit;font-weight:700;color:var(--pur2);cursor:pointer}
 .qty{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--mut);font-size:14px}
 .step{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
 .step button{width:44px;height:40px;border:0;background:transparent;color:var(--pur2);font-size:22px;cursor:pointer}
@@ -91,13 +100,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
     <div class="card">
       <div id="last"></div>
       <div class="scan">
-        <input id="q" placeholder="บาร์โค้ด หรือ Art No" autocomplete="off" inputmode="text" enterkeyhint="search">
+        <div style="position:relative;flex:1;min-width:0;display:flex"><input id="q" placeholder="บาร์โค้ด หรือ Art No" autocomplete="off" inputmode="text" enterkeyhint="search"><button id="cam" aria-label="สแกนด้วยกล้องมือถือ" title="แตะเพื่อสแกนด้วยกล้องมือถือ" style="position:absolute;left:0;top:0;bottom:0;width:50px;border:0;background:transparent;cursor:pointer;border-radius:16px 0 0 16px"></button></div>
         <button class="sq" id="pluBtn">PLU</button>
-        <button class="sq" id="cam" title="สแกนด้วยกล้อง" aria-label="สแกนด้วยกล้อง">📷</button>
+        <button class="sq" id="kb" title="แสดง/ซ่อนแป้นพิมพ์" aria-label="แสดงหรือซ่อนแป้นพิมพ์">⌨️</button>
+        
       </div>
       <div class="qty"><span>จำนวนป้ายต่อการสแกน</span>
         <div class="step"><button id="m">−</button><span id="qv">1</span><button id="p">+</button></div></div>
-      <div class="stat"><i class="dot"></i><span><span id="dbs">ข้อมูลตัวอย่าง</span> · <span id="dbn"></span> รายการ · บันทึกในเครื่องนี้อัตโนมัติ</span></div>
+      <div class="stat"><i class="dot"></i><span>ฐานข้อมูล <span id="dbn"></span> รายการ · <span id="dbs">ใช้ข้อมูลตัวอย่าง</span></span></div>
     </div>
     <div class="card">
       <div class="lh"><b>รายการรอพิมพ์วันนี้</b><span><span class="pill" id="c1"></span><span class="pill" id="c2"></span></span></div>
@@ -146,7 +156,7 @@ const DB=[
  {art:"100562",bc:"8850144012345",name:"น้ำดื่ม 1.5 ลิตร แพ็ค 6"}
 ];
 const PLU={"83":{art:"9204",name:"ซาลารี่ นอก ยกกก.ละ"},"112":{art:"9318",name:"มะม่วงน้ำดอกไม้ กก.ละ"},"205":{art:"9477",name:"หมูสามชั้น กก.ละ"}};
-const DEPTS=[["🥬","FRUIT & VEGETABLES"],["🥩","BUTCHERY"],["🐟","FISH"],["🥖","BAKERY"],["🧊","FROZEN"],["🍚","DRY FOOD 1"],["🥫","DRY FOOD 2"],["🔌","NON FOOD 1"],["🗑️","NON FOOD 2"]];
+const DEPTS=[["🥬","FRUIT & VEGETABLES"],["🥩","BUTCHERY"],["🐟","FISH"],["🥖","BAKERY"],["🧊","FROZEN"],null,["🥫","DRY FOOD"],["🔌","NON FOOD"]];
 const SIZES=["A3","A4","A5","A6"];
 let S={user:"",dept:"",sub:"",size:"A5",qty:1,items:[],last:null};
 try{const r=localStorage.getItem("ps_state");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
@@ -157,7 +167,7 @@ function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");cle
 
 // setup
 let tmpDept="",tmpSub="";
-$("depts").innerHTML=DEPTS.map((d,i)=>`<button data-d="${d[1]}" class="${i==8?"w":""}"><span style="font-size:22px">${d[0]}</span>${d[1].replace(" & "," &<br>")}</button>`).join("");
+$("depts").innerHTML=DEPTS.map(d=>d?`<button data-d="${d[1]}"><span style="font-size:22px">${d[0]}</span>${d[1].replace(" & "," &<br>")}</button>`:"<span></span>").join("");
 $("depts").onclick=e=>{const b=e.target.closest("button");if(!b)return;tmpDept=b.dataset.d;tmpSub="";
  [...$("depts").children].forEach(x=>x.classList.toggle("on",x===b));$("sub").hidden=tmpDept!=="DRY FOOD 1";
  [...$("sub").querySelectorAll("button")].forEach(x=>x.classList.remove("on"))};
@@ -190,6 +200,7 @@ function onCode(t){const n=Date.now();if(t===lastC&&n-lastT<2000)return;lastC=t;
  const it=scan(t);if(it){$("cRes").innerHTML=`✓ <b>${esc(it.art)}</b> ${esc(it.name)}<br>${S.size} · ${S.qty} ป้าย`;if(navigator.vibrate)navigator.vibrate(80)}else $("cRes").textContent="ไม่พบสินค้า: "+t}
 async function camClose(){$("camOv").classList.remove("show");try{if(qr){await qr.stop();qr.clear()}}catch(e){}qr=null;$("q").focus()}
 $("cam").onclick=camOpen;$("cX").onclick=camClose;
+$("kb").onclick=()=>{const q=$("q");q.inputMode=q.inputMode==="none"?"text":"none";toast(q.inputMode==="none"?"ซ่อนแป้นพิมพ์ (โหมดเครื่องยิง)":"แสดงแป้นพิมพ์");q.blur();q.focus()};
 
 // add
 function add(it){
@@ -199,7 +210,11 @@ function add(it){
 function scan(v){v=v.trim();if(!v)return;
  const it=IDX.get(v)||IDX.get(v.replace(/^0+/,""));
  if(!it){toast("ไม่พบสินค้า: "+v);return null}add(it);return it}
-$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){scan(e.target.value);e.target.value=""}});
+let tq=0,fast=0,lastK=0;
+$("q").addEventListener("input",e=>{const n=Date.now();fast=(n-lastK<50)?fast+1:0;lastK=n;clearTimeout(tq);const v=e.target.value.trim();
+ if(fast>=4&&/^\d{6,}$/.test(v))tq=setTimeout(()=>{scan(e.target.value);e.target.value=""},120)});
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){clearTimeout(tq);scan(e.target.value);e.target.value=""}});
+if(!matchMedia("(pointer:coarse)").matches&&S.user)$("q").focus();
 
 // list
 $("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;
@@ -229,7 +244,7 @@ function render(){
  const l=S.last;
  $("last").innerHTML=l?`<div class="last"><div class="ok"><span>✓ บันทึกแล้ว</span><span class="badge">${l.size} · ${l.n} ป้าย</span></div>
   <small style="color:var(--mut)">ART NO</small><div class="art">${esc(l.art)}</div><div class="nm">${esc(l.name)}</div><div class="bc">${esc(l.bc)}</div></div>`
-  :`<div class="empty">ยิงบาร์โค้ดหรือพิมพ์ Art No เพื่อเริ่มขอป้าย</div>`;
+  :`<div class="rdy"><div class="row" style="justify-content:space-between"><span class="rtag">▣ พร้อมสแกน</span><span class="badge">${S.size}</span></div><div style="font-size:19px;font-weight:700;margin:14px 0 4px">ยิงบาร์โค้ดสินค้าได้เลย</div><div style="font-size:13px;color:var(--mut)">กดปุ่มยิงที่ตัวเครื่อง หรือแตะไอคอนบาร์โค้ดเพื่อสแกนด้วยกล้องมือถือ · F1–F4 เปลี่ยนขนาดป้าย</div></div>`;
  $("c1").textContent=S.items.length+" รายการ";$("c2").textContent=S.items.reduce((a,b)=>a+b.n,0)+" ป้าย";
  $("list").innerHTML=S.items.map((x,i)=>`<div class="it"><div class="sb ${x.size}">${x.size}<small>×${x.n}</small></div>
   <div class="t"><b>${esc(x.name)}</b><span>${esc(x.art)} · ${esc(x.bc)}</span></div>
@@ -242,8 +257,11 @@ function idx(){IDX.clear();for(const d of DB){IDX.set(d.art,d);if(d.bc)IDX.set(d
 function csv(t){t=t.replace(/^\uFEFF/,"");const R=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===","){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";if(r.length>1||r[0])R.push(r);r=[]}else c+=ch}if(c||r.length){r.push(c);R.push(r)}return R}
 async function load(f){const res=await fetch(f,{cache:"no-cache"});if(!res.ok)throw 0;return csv(await res.text())}
 (async()=>{
- try{const R=await load("products.csv");R.shift();const A=[];for(const x of R){const a=(x[0]||"").trim();if(a)A.push({art:a,bc:(x[1]||"").trim(),name:(x[2]||"").trim()})}
-  if(A.length){DB.length=0;for(const a of A)DB.push(a);$("dbs").textContent="โหลดจาก products.csv"}}catch(e){}
+ try{const R=await load("item.csv").catch(()=>load("products.csv"));const H=R.shift().map(h=>h.toLowerCase().trim());let ci={art:-1,bc:-1,name:-1};
+  H.forEach((h,i)=>{if(/dept/.test(h))return;if(/bar/.test(h))ci.bc=i;else if(/art|item|รหัส/.test(h))ci.art=i;else if(/desc|name|ชื่อ|รายละเอียด/.test(h))ci.name=i});
+  if(ci.art<0)ci=H.length>=4?{bc:1,art:2,name:3}:{art:0,bc:1,name:2};
+  const A=[];for(const x of R){const a=(x[ci.art]||"").trim();if(a)A.push({art:a,bc:ci.bc>=0?(x[ci.bc]||"").trim():"",name:ci.name>=0?(x[ci.name]||"").trim():""})}
+  if(A.length){DB.length=0;for(const a of A)DB.push(a);$("dbs").textContent="โหลดเมื่อ "+new Date().toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · อัปเดตแล้ว"}}catch(e){}
  idx();
  try{const R=await load("plu.csv");R.shift();for(const x of R){const p=String(+(x[0]||"").trim());if(p!=="NaN"&&x[1])PLU[p]={art:x[1].trim(),name:(x[2]||"").trim()}}}catch(e){}
  render()})();
