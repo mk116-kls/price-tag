@@ -209,7 +209,8 @@ function add(it){
  if(ex)ex.n+=S.qty;else{ex={id:uid(),art:it.art,bc:it.bc,name:it.name,size:S.size,n:S.qty};S.items.unshift(ex)}
  S.last={...it,size:S.size,n:S.qty};save();render();logReq("upsert",ex)}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function logReq(a,x){if(!CFG.logUrl||!x)return;if(!x.id){x.id=uid();save()}try{fetch(CFG.logUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:a,id:x.id,user:S.user,dept:S.dept,size:x.size,qty:x.n,art:x.art,barcode:x.bc,name:x.name})}).catch(()=>{})}catch(e){}}
+function lbl(){if(!CFG.logUrl)return"บันทึกในเครื่องแล้ว";const s=window.LOGST;return s==="ok"?"บันทึกลง Sheet แล้ว":s==="err"?"ส่งเข้า Sheet ไม่สำเร็จ":s==="unk"?"ส่งเข้า Sheet แล้ว (ยืนยันไม่ได้)":"กำลังส่งเข้า Sheet…"}
+function logReq(a,x){if(!CFG.logUrl||!x)return;if(!x.id){x.id=uid();save()}try{window.LOGST="";render();fetch(CFG.logUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:a,id:x.id,user:S.user,dept:S.dept,size:x.size,qty:x.n,art:x.art,barcode:x.bc,name:x.name})}).then(r=>r.text()).then(t=>{window.LOGST=/^ok/.test(t.trim())?"ok":"err";window.LOGMSG=t.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,140);render()}).catch(()=>{window.LOGST="unk";render()})}catch(e){}}
 function scan(v){v=v.trim();if(!v)return;
  const it=IDX.get(v)||IDX.get(v.replace(/^0+/,""));
  if(!it){toast("ไม่พบสินค้า: "+v+" (ฐานข้อมูล "+DB.length+" รายการ)");return null}add(it);return it}
@@ -246,8 +247,8 @@ function render(){
  [...$("sizes").children].forEach(b=>b.classList.toggle("on",b.dataset.s===S.size));
  $("qv").textContent=S.qty;$("dbn").textContent=DB.length.toLocaleString();
  const l=S.last;
- $("last").innerHTML=l?`<div class="last"><div class="ok"><span style="background:var(--card);border-radius:14px;padding:4px 10px">✓ ${CFG.logUrl?"บันทึกลง Sheet แล้ว":"บันทึกแล้ว"}</span><span class="badge">${l.size} · ${l.n} ป้าย</span></div>
-  <small style="color:var(--mut)">ART NO</small><div class="art">${esc(l.art)}</div><div class="nm">${esc(l.name)}</div><div class="bc">${esc(l.bc)}</div></div>`
+ $("last").innerHTML=l?`<div class="last"><div class="ok"><span style="background:var(--card);border-radius:14px;padding:4px 10px">${window.LOGST==="err"?"⚠":"✓"} ${lbl()}</span><span class="badge">${l.size} · ${l.n} ป้าย</span></div>
+  <small style="color:var(--mut)">ART NO</small><div class="art">${esc(l.art)}</div><div class="nm">${esc(l.name)}</div><div class="bc">${esc(l.bc)}</div>${window.LOGST==="err"?`<div class="bc" style="color:var(--red);margin-top:6px">${esc(window.LOGMSG||"")}</div>`:""}</div>`
   :`<div class="rdy"><div class="row" style="justify-content:space-between"><span class="rtag">▣ พร้อมสแกน</span><span class="badge">${S.size}</span></div><div style="font-size:19px;font-weight:700;margin:14px 0 4px">ยิงบาร์โค้ดสินค้าได้เลย</div><div style="font-size:13px;color:var(--mut)">กดปุ่มยิงที่ตัวเครื่อง หรือแตะไอคอนบาร์โค้ดเพื่อสแกนด้วยกล้องมือถือ · F1–F4 เปลี่ยนขนาดป้าย</div></div>`;
  $("c1").textContent=S.items.length+" รายการ";$("c2").textContent=S.items.reduce((a,b)=>a+b.n,0)+" ป้าย";
  $("list").innerHTML=S.items.map((x,i)=>`<div class="it"><div class="sb ${x.size}">${x.size}<small>×${x.n}</small></div>
