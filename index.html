@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- ขอป้ายราคา: เว็บบันทึกรายการขอป้ายราคาจากหน้าร้าน (สแกนบาร์โค้ด/Art No/PLU → เลือกขนาดป้าย → ส่งเข้า Google Sheet)
+     โครงไฟล์: 1) CSS (หน้าตา)  2) HTML (โครงหน้า)  3) JavaScript (การทำงาน) อยู่ในไฟล์เดียว -->
 <html lang="th">
 <head>
 <meta charset="utf-8">
@@ -7,19 +9,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* ตัวแปรสีและค่าพื้นฐาน (โหมดสว่าง) — --pur/--pur2 คือสีหลักที่เปลี่ยนตามขนาดป้าย */
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#eef0ee;--card:#fff;--ink:#16221f;--mut:#6b7872;--line:#e3e8e5;--pur:#5b21b6;--pur2:#7c3aed;--tint:color-mix(in srgb,var(--pur2) 14%,var(--card));--grn:#0f5c4d;--grnbg:#e4f3ec;--red:#d4343f;--redbg:#fdecee}
+/* โหมดมืด (ตามการตั้งค่าของเครื่อง) */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101513;--card:#1a211f;--ink:#e8efec;--mut:#93a39b;--line:#2b3531;--grnbg:#173429;--redbg:#3a1a1e;--grn:#4fd1a8}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai",system-ui,sans-serif;display:flex;justify-content:center}
 #app{width:100%;min-width:0;min-height:100vh;background:var(--bg)}
+/* แถบหัวด้านบน (สีเปลี่ยนตามขนาดป้ายที่เลือก) */
 .top{background:var(--pur);transition:background .25s;color:#fff;padding:12px 14px 14px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
 .row{display:flex;align-items:center;gap:10px}
 .logo{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:18px}
 .ttl{flex:1;line-height:1.2}.ttl b{font-size:16px}.ttl small{display:block;opacity:.8;font-size:12px}
 .chip{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:20px;padding:8px 12px;font:inherit;font-size:13px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .sz-lbl{display:flex;justify-content:space-between;font-size:12px;opacity:.8;margin:12px 4px 6px}
+/* ปุ่มเลือกขนาดป้าย A3–A6 และไอคอนสีของแต่ละขนาด */
 .sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(0,0,0,.2);padding:4px;border-radius:14px}
 .sizes button{border:0;background:transparent;color:#fff;border-radius:11px;padding:10px 0;font:inherit;font-weight:700;font-size:15px;cursor:pointer;position:relative}
 .sizes button.on{background:#fff;color:var(--pur)}
@@ -30,15 +36,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
 .sizes button[data-s="A5"]{--c:#c4b5fd;--c2:#7c3aed;--w:12px;--h:9px}
 .sizes button[data-s="A6"]{--c:#fdba74;--c2:#ea580c;--w:9px;--h:7px}
 .sizes small{position:absolute;top:2px;right:6px;font-size:9px;opacity:.6;font-weight:400}
+/* โครงหน้า: เนื้อหาอยู่กลางหน้าจอ กว้างไม่เกิน 640px และย่อให้พอดีมือถือ */
 .wrap{padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:640px;margin:0 auto;width:100%}
 .card{min-width:0;background:var(--card);border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+/* การ์ดสินค้าล่าสุดที่สแกน (สีเขียว) */
 .last{background:var(--grnbg);border-radius:14px;padding:14px;border-left:4px solid var(--grn);margin-bottom:12px}
 .last .art{font-family:ui-monospace,Menlo,monospace;font-size:34px;font-weight:700;color:var(--grn)}
 .last .nm{font-weight:700;font-size:17px}.last .bc{color:var(--mut);font-size:13px}
 .badge{font-size:12px;font-weight:600;border-radius:14px;padding:4px 10px;color:#fff;background:var(--pur)}
 .ok{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--pur2)}
 .empty{color:var(--mut);text-align:center;padding:14px;font-size:14px}
+/* การ์ด "พร้อมสแกน" ที่แสดงก่อนมีสินค้า */
 .rdy{border:1.5px dashed var(--border-d,#c9d1cd);border-radius:14px;padding:16px;background:var(--bg);margin-bottom:12px}
+/* แถวรายการรอพิมพ์: สถานะการบันทึก, ปุ่ม − จำนวน +, ปุ่มลบ */
 .sst{font-size:10px;line-height:1.2;font-weight:600;text-align:right;white-space:nowrap}
 .rc{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .rr{display:flex;align-items:center;gap:6px}
@@ -50,17 +60,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
 .last.flash{animation:fl .6s ease-out}
 @keyframes fl{from{box-shadow:0 0 0 5px var(--pur2)}to{box-shadow:0 0 0 0 transparent}}
 .rtag{display:inline-flex;gap:6px;background:var(--card);border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600}
+/* ช่องกรอกบาร์โค้ด/Art No (มีไอคอนบาร์โค้ดซ้ายมือ) และปุ่ม PLU, แป้นพิมพ์ */
 .scan{display:flex;gap:8px}
 .scan input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:16px;padding:14px 14px 14px 48px;font:inherit;font-size:16px;background:var(--card) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7872' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 9v6M11 9v6M13.5 9v6M16 9v6'/></svg>") no-repeat 15px center/24px;color:var(--ink);outline:0;transition:border-color .15s,box-shadow .15s}
 .scan input::placeholder{color:var(--mut);font-weight:500}
 .scan input:focus{border-color:var(--pur2);box-shadow:0 0 0 1px var(--pur2)}
 .sq{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:0 11px;font:inherit;font-weight:700;color:var(--pur2);cursor:pointer}
+/* ตัวปรับจำนวนป้ายต่อการสแกน */
 .qty{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--mut);font-size:14px}
 .step{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
 .step button{width:44px;height:40px;border:0;background:transparent;color:var(--pur2);font-size:22px;cursor:pointer}
 .step span{width:50px;display:grid;place-items:center;font-weight:700;color:var(--ink);border-inline:1.5px solid var(--line)}
+/* บรรทัดสถานะฐานข้อมูล */
 .stat{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
 .dot{width:9px;height:9px;border-radius:50%;background:#22a566;margin-top:5px;flex:none}
+/* การ์ดรายการรอพิมพ์วันนี้ และแถวของแต่ละรายการ */
 .lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .lh b{font-size:16px}.pill{background:var(--tint);color:var(--pur2);font-size:12px;font-weight:600;padding:4px 10px;border-radius:14px;margin-left:6px}
 .it{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -71,6 +85,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
 .del{width:26px;height:26px;border-radius:8px;border:1px solid var(--red);background:var(--redbg);color:var(--red);cursor:pointer;font-size:12px;padding:0;flex:none}
 .del.m{border-color:var(--line);background:transparent;color:var(--mut);font-size:18px}
 .clear{border:0;background:none;color:var(--red);font:inherit;font-size:13px;cursor:pointer;margin-top:8px}
+/* หน้าต่างเด้งจากด้านล่าง (เริ่มใช้งาน / PLU / กล้อง) */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .ov.show{display:flex}
 .sheet{background:var(--card);width:100%;max-width:440px;border-radius:24px 24px 0 0;padding:20px;max-height:92vh;overflow:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
@@ -93,12 +108,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
 .ean b{color:var(--pur2)}
 .res{background:var(--grnbg);border-radius:12px;padding:14px;font-size:15px;min-height:62px}
 .res b{font-family:ui-monospace,Menlo,monospace;font-size:18px}
+/* ข้อความแจ้งเตือนชั่วคราวที่ลอยด้านล่าง */
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 18px;border-radius:22px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
 .toast.show{opacity:1}
 </style>
 </head>
 <body>
+<!-- ===== ส่วนหน้าหลัก ===== -->
 <div id="app">
+  <!-- แถบหัว: ชื่อแอป/สาขา, ชื่อผู้ใช้·แผนก (กดเพื่อเปลี่ยน), ปุ่มเลือกขนาดป้าย -->
   <div class="top">
     <div class="row"><div class="logo">🏷️</div>
       <div class="ttl"><b>ขอป้ายราคา</b><small>📍 สาขากาฬสินธุ์</small></div>
@@ -106,17 +124,23 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
     <div class="sz-lbl"><span>ขนาดป้าย</span><span>F1–F4</span></div>
     <div class="sizes" id="sizes"></div>
   </div>
+  <!-- เนื้อหากลางหน้า -->
   <div class="wrap">
+    <!-- การ์ดที่ 1: สินค้าล่าสุด + ช่องสแกน + จำนวน + สถานะฐานข้อมูล -->
     <div class="card">
+      <!-- พื้นที่แสดงสินค้าล่าสุด (วาดโดยฟังก์ชัน render) -->
       <div id="last"></div>
+      <!-- ช่องสแกน: ช่องกรอก (แตะไอคอนบาร์โค้ดเพื่อเปิดกล้อง), ปุ่ม PLU, ปุ่มซ่อน/แสดงแป้นพิมพ์ -->
       <div class="scan">
         <div style="position:relative;flex:1;min-width:0;display:flex"><input id="q" placeholder="บาร์โค้ด หรือ Art No" autocomplete="off" inputmode="text" enterkeyhint="search"><button id="cam" aria-label="สแกนด้วยกล้องมือถือ" title="แตะเพื่อสแกนด้วยกล้องมือถือ" style="position:absolute;left:0;top:0;bottom:0;width:50px;border:0;background:transparent;cursor:pointer;border-radius:16px 0 0 16px"></button></div>
         <button class="sq" id="pluBtn">PLU</button>
         <button class="sq" id="kb" title="แสดง/ซ่อนแป้นพิมพ์" aria-label="แสดงหรือซ่อนแป้นพิมพ์">⌨️</button>
         
       </div>
+      <!-- จำนวนป้ายต่อการสแกน (ปุ่ม − / +) -->
       <div class="qty"><span>จำนวนป้ายต่อการสแกน</span>
         <div class="step"><button id="m">−</button><span id="qv">1</span><button id="p">+</button></div></div>
+      <!-- สถานะการเชื่อมต่อ/โหลดฐานข้อมูล -->
       <div class="stat"><i class="dot"></i><span><span id="dbs">กำลังโหลดฐานข้อมูล…</span><br>ฐานข้อมูล <span id="dbn">0</span> รายการ<span id="dbt"></span></span></div>
     </div>
     <div class="card">
@@ -127,6 +151,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
   </div>
 </div>
 
+<!-- หน้าต่างเริ่มใช้งาน: ใส่ชื่อ + เลือกแผนก -->
 <div class="ov show" id="setup"><div class="sheet">
   <h2 style="color:var(--ink)">ใครกำลังใช้งาน?</h2>
   <p>ใส่ชื่อและแผนก เพื่อบันทึกว่าใครขอป้าย · สาขากาฬสินธุ์</p>
@@ -139,6 +164,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
   <button class="go" id="start">เริ่มใช้งาน</button>
 </div></div>
 
+<!-- หน้าต่างพิมพ์รหัส PLU (สินค้าชั่งน้ำหนัก) -->
 <div class="ov" id="pluOv"><div class="sheet">
   <div class="row"><div style="flex:1"><h2 style="color:var(--ink)">พิมพ์รหัส PLU</h2><p style="margin:0">สินค้าชั่งน้ำหนัก · ขนาดป้าย <b id="pSz"></b> · <span id="pQ"></span> ป้าย</p></div><button class="x" id="pX">✕</button></div>
   <div style="height:12px"></div>
@@ -147,52 +173,87 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
   <div class="res" id="pRes"></div>
   <button class="go p" id="pAdd" disabled>เพิ่มรายการ</button>
 </div></div>
+<!-- หน้าต่างสแกนด้วยกล้องมือถือ -->
 <div class="ov" id="camOv"><div class="sheet">
   <div class="row"><div style="flex:1"><h2 style="color:var(--ink)">สแกนด้วยกล้อง</h2><p style="margin:0">ขนาดป้าย <b id="cSz"></b> · <span id="cQ"></span> ป้ายต่อการสแกน</p></div><button class="x" id="cX">✕</button></div>
   <div id="reader" style="margin-top:12px;border-radius:14px;overflow:hidden;background:#000;min-height:200px"></div>
   <div class="res" id="cRes" style="margin-top:12px">เล็งกล้องไปที่บาร์โค้ด</div>
 </div></div>
+<!-- ข้อความแจ้งเตือนชั่วคราว -->
 <div class="toast" id="toast"></div>
 
 <script>
+// =====================================================================
+// โค้ดการทำงานของหน้าเว็บ (JavaScript) — สารบัญ
+//  1) ข้อมูลตั้งต้นและค่าตั้งค่า (CFG)   2) เสียงและข้อความแจ้งเตือน
+//  3) เริ่มใช้งาน (ชื่อ + แผนก)          4) เลือกขนาดป้าย / จำนวนต่อการสแกน
+//  5) กล้องสแกน                           6) เพิ่มรายการ + ส่งไป Google Sheet
+//  7) สแกน / ค้นหาสินค้า                  8) รายการรอพิมพ์ (เพิ่ม/ลด/ลบ)
+//  9) PLU                                 10) แสดงผลหน้าจอ (render)
+//  11) โหลดฐานข้อมูลสินค้าจาก Google Sheet
+// =====================================================================
+// ฐานข้อมูลสินค้า: เริ่มว่าง แล้วโหลดจาก Google Sheet ตอนเปิดหน้าเว็บ (ดูส่วนท้ายไฟล์)
 const DB=[];
+// ตาราง PLU → Art No: เริ่มว่าง โหลดจากไฟล์ plu.csv ถ้ามี
 const PLU={};
+// รายชื่อแผนกที่แสดงเป็นปุ่ม (null = ช่องว่าง) รูปแบบ [ไอคอน, ชื่อ]
 const DEPTS=[["🥬","FRUIT & VEGETABLES"],["🥩","BUTCHERY"],["🐟","FISH"],["🥖","BAKERY"],["🧊","FROZEN"],null,["🥫","DRY FOOD"],["🔌","NON FOOD"]];
+// ขนาดป้ายที่เลือกได้
 const SIZES=["A3","A4","A5","A6"];
+// ตั้งค่าการเชื่อมต่อ:
+//  sheetCsv = ลิงก์อ่านฐานข้อมูลสินค้าจาก Google Sheet (ต้องแชร์เป็น Anyone with the link)
+//  logUrl   = ลิงก์ Apps Script (/exec) ที่บันทึกรายการขอป้ายลงแท็บ Requests
 const CFG={sheetCsv:"https://docs.google.com/spreadsheets/d/1_su8auwhGKSDsnleSywsV9DzDnBAqi69bimLaBwWsWA/gviz/tq?tqx=out:csv&gid=102420871",logUrl:"https://script.google.com/macros/s/AKfycbygx2dPxotKMm81U7Cd72ITHmli_QvnzeHwlEzAktNu_GkAj1GlZVG5u-0zOpeZe9uLLw/exec"};
+// สถานะของแอป: ชื่อผู้ใช้ แผนก ขนาดป้าย จำนวนต่อการสแกน รายการรอพิมพ์ (items) และสินค้าล่าสุด (last)
 let S={user:"",dept:"",sub:"",size:"A5",qty:1,items:[],last:null};
+// โหลดสถานะที่เคยบันทึกไว้ในเครื่อง (รีเฟรชแล้วรายการไม่หาย)
 try{const r=localStorage.getItem("ps_state");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+// ตัวช่วยเล็ก ๆ: $ = หา element ตาม id, save = บันทึกสถานะลงเครื่อง, esc = ป้องกันอักขระพิเศษในข้อความ
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem("ps_state",JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// ===== เสียงแจ้งเตือน (สร้างจากเบราว์เซอร์ ไม่ต้องมีไฟล์เสียง) =====
+// snd = เล่นโทนเสียง | okBeep = สแกนสำเร็จ | errBeep = ไม่พบสินค้า
+// flash = ให้การ์ดสินค้าล่าสุดกะพริบ | toast = ข้อความเด้งชั่วคราว
 let AC;function snd(f,d,ty,v){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=ty||"sine";o.frequency.value=f;g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function okBeep(){snd(1175,.07,"sine",.2);setTimeout(()=>snd(1760,.12,"sine",.2),80);try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}
 function errBeep(){snd(180,.22,"sawtooth",.1);setTimeout(()=>snd(140,.3,"sawtooth",.1),250);try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}
 function flash(){const L=document.querySelector(".last");if(L){L.classList.remove("flash");void L.offsetWidth;L.classList.add("flash")}}
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),1600)}
 
-// setup
+// ===== เริ่มใช้งาน: ใส่ชื่อ + เลือกแผนก =====
+// เก็บแผนกที่เลือกไว้ชั่วคราวระหว่างอยู่ในหน้าต่างเริ่มใช้งาน
 let tmpDept="",tmpSub="";
+// สร้างปุ่มแผนกจากรายชื่อ DEPTS
 $("depts").innerHTML=DEPTS.map(d=>d?`<button data-d="${d[1]}"><span style="font-size:22px">${d[0]}</span>${d[1].replace(" & "," &<br>")}</button>`:"<span></span>").join("");
+// กดเลือกแผนก (มีเสียงติ๊ก)
 $("depts").onclick=e=>{const b=e.target.closest("button");if(!b)return;snd(660,.09);tmpDept=b.dataset.d;tmpSub="";
  [...$("depts").children].forEach(x=>x.classList.toggle("on",x===b));$("sub").hidden=tmpDept!=="DRY FOOD 1";
  [...$("sub").querySelectorAll("button")].forEach(x=>x.classList.remove("on"))};
 $("sub").onclick=e=>{const b=e.target.closest("button");if(!b)return;tmpSub=b.dataset.s;[...$("sub").querySelectorAll("button")].forEach(x=>x.classList.toggle("on",x===b))};
+// กดปุ่ม "เริ่มใช้งาน": ตรวจว่าใส่ชื่อและเลือกแผนกแล้ว จึงบันทึกและปิดหน้าต่าง
 $("start").onclick=()=>{const n=$("name").value.trim();
  if(!n)return toast("กรุณาใส่ชื่อ");if(!tmpDept)return toast("กรุณาเลือกแผนก");
  if(tmpDept==="DRY FOOD 1"&&!tmpSub)return toast("กรุณาเลือกประเภท");
  S.user=n;S.dept=tmpDept;S.sub=tmpSub;save();$("setup").classList.remove("show");render();$("q").focus()};
+// กดชื่อผู้ใช้มุมขวาบนเพื่อเปลี่ยนชื่อ/แผนก
 $("who").onclick=()=>{$("name").value=S.user;$("setup").classList.add("show")};
 
-// sizes
+// ===== เลือกขนาดป้าย =====
+// สร้างปุ่มขนาดป้าย A3–A6
 $("sizes").innerHTML=SIZES.map((s,i)=>`<button data-s="${s}"><i></i>${s}<small>F${i+1}</small></button>`).join("");
 $("sizes").onclick=e=>{const b=e.target.closest("button");if(b)setSize(b.dataset.s)};
+// setSize = เปลี่ยนขนาดป้าย: เล่นเสียง (A3 ต่ำ → A6 สูง) และเปลี่ยนสีหน้าเว็บตามขนาด
 function setSize(s){snd([523,659,784,988][SIZES.indexOf(s)]||660,.11);S.size=s;save();render();toast("ขนาดป้าย "+s)}
+// คีย์ลัด F1–F4 = เปลี่ยนขนาดป้าย
 document.addEventListener("keydown",e=>{const m=/^F([1-4])$/.exec(e.key);if(m){e.preventDefault();setSize(SIZES[m[1]-1])}});
 
-// qty
+// ===== จำนวนป้ายต่อการสแกน =====
+// ปุ่ม − / + จำนวนป้ายต่อการสแกน (1–99)
 $("m").onclick=()=>{S.qty=Math.max(1,S.qty-1);save();render()};
 $("p").onclick=()=>{S.qty=Math.min(99,S.qty+1);save();render()};
+// ===== สแกนด้วยกล้องมือถือ (แตะไอคอนบาร์โค้ดในช่องกรอก) =====
+// loadLib = โหลดตัวอ่านบาร์โค้ด | camOpen = เปิดกล้อง | onCode = รับค่าที่อ่านได้ (กันอ่านซ้ำ 2 วินาที) | camClose = ปิดกล้อง
 let qr=null,lastC="",lastT=0;
 function loadLib(){return new Promise((ok,no)=>{if(window.Html5Qrcode)return ok();const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function camOpen(){
@@ -206,48 +267,68 @@ function onCode(t){const n=Date.now();if(t===lastC&&n-lastT<2000)return;lastC=t;
  const it=scan(t);if(it){$("cRes").innerHTML=`✓ <b>${esc(it.art)}</b> ${esc(it.name)}<br>${S.size} · ${S.qty} ป้าย`;if(navigator.vibrate)navigator.vibrate(80)}else $("cRes").textContent="ไม่พบสินค้า: "+t}
 async function camClose(){$("camOv").classList.remove("show");try{if(qr){await qr.stop();qr.clear()}}catch(e){}qr=null;$("q").focus()}
 $("cam").onclick=camOpen;$("cX").onclick=camClose;
+// ปุ่มแป้นพิมพ์: ซ่อน/แสดงแป้นพิมพ์บนเครื่อง handheld (ซ่อนแล้วยังยิงสแกนได้)
 $("kb").onclick=()=>{const q=$("q");q.inputMode=q.inputMode==="none"?"text":"none";toast(q.inputMode==="none"?"ซ่อนแป้นพิมพ์ (โหมดเครื่องยิง)":"แสดงแป้นพิมพ์");q.blur();q.focus()};
 
-// add
+// ===== เพิ่มรายการขอป้าย + ส่งไป Google Sheet =====
+// add = เพิ่มสินค้าเข้ารายการ (ถ้ามีสินค้า+ขนาดเดิมอยู่แล้วจะบวกจำนวน) แล้วเล่นเสียง และส่งไป Sheet
 function add(it){
  let ex=S.items.find(x=>x.art===it.art&&x.size===S.size);
  if(ex)ex.n+=S.qty;else{ex={id:uid(),art:it.art,bc:it.bc,name:it.name,size:S.size,n:S.qty};S.items.unshift(ex)}
  okBeep();S.last={...it,size:S.size,n:S.qty};save();render();logReq("upsert",ex);flash()}
+// uid = สร้างรหัสรายการไม่ซ้ำ ใช้ติดตามแถวใน Google Sheet
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+// lbl = ข้อความสถานะบนการ์ดสินค้าล่าสุด
 function lbl(){if(!CFG.logUrl)return"บันทึกในเครื่องแล้ว";const s=window.LOGST;return s==="ok"?"บันทึกลง Sheet แล้ว":s==="err"?"ส่งเข้า Sheet ไม่สำเร็จ":s==="unk"?"ส่งเข้า Sheet แล้ว (ยืนยันไม่ได้)":"กำลังส่งเข้า Sheet…"}
+// rowSt = สถานะ "บันทึกลง Sheet แล้ว" ใต้แต่ละรายการ (เขียว = สำเร็จ, ส้ม = กำลังส่ง/ยืนยันไม่ได้, แดง = ล้มเหลว)
 function rowSt(x){const s=x.st;if(!CFG.logUrl||!s)return"";const m={ok:["✓ บันทึกลง Sheet แล้ว","#1a8f4d"],sending:["กำลังส่ง…","#b45309"],unk:["ส่งแล้ว (ยืนยันไม่ได้)","#b45309"],err:["⚠ ส่งไม่สำเร็จ","#d4343f"]}[s];return m?`<span class="sst" style="color:${m[1]}">${m[0]}</span>`:""}
+// ถ้ารีเฟรชหน้าขณะกำลังส่ง ให้ถือว่า "ยืนยันไม่ได้"
 S.items.forEach(x=>{if(x.st==="sending")x.st="unk"});
+// logReq = ส่งข้อมูลไป Apps Script แล้วรอคำตอบ "ok"
+//  action: upsert = เพิ่ม/แก้จำนวน | cancel = เปลี่ยนสถานะเป็น "ยกเลิก" (ไม่ลบแถวจริง)
 function logReq(a,x){if(!CFG.logUrl||!x)return;if(!x.id)x.id=uid();if(a==="upsert")x.st="sending";save();window.LOGST="";render();
  try{fetch(CFG.logUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:a,id:x.id,user:S.user,dept:S.dept,size:x.size,qty:x.n,art:x.art,barcode:x.bc,name:x.name})}).then(r=>r.text()).then(t=>{const ok=/^ok/.test(t.trim());window.LOGST=ok?"ok":"err";window.LOGMSG=t.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,140);if(a==="upsert"){x.st=ok?"ok":"err";save()}render()}).catch(()=>{window.LOGST="unk";if(a==="upsert"){x.st="unk";save()}render()})}catch(e){}}
+// ===== สแกน / ค้นหา =====
+// scan = รับบาร์โค้ดหรือ Art No → find() ค้นหา → ถ้าเจอเพิ่มรายการ ถ้าไม่เจอส่งเสียงเตือน (ใช้ร่วมกันทั้งเครื่องยิง พิมพ์ และกล้อง)
 function scan(v){v=v.trim();if(!v)return;
  const it=find(v);
  if(!it){errBeep();toast("ไม่พบสินค้า: "+v+" (ฐานข้อมูล "+DB.length+" รายการ)");return null}add(it);return it}
+// รองรับเครื่องยิงที่ไม่ส่ง Enter: ถ้าตัวเลข 6 หลักขึ้นไปเข้ามาเร็วต่อเนื่อง จะยิงเข้าระบบอัตโนมัติ
 let tq=0,fast=0,lastK=0;
 $("q").addEventListener("input",e=>{const n=Date.now();fast=(n-lastK<50)?fast+1:0;lastK=n;clearTimeout(tq);const v=e.target.value.trim();
  if(fast>=4&&/^\d{6,}$/.test(v))tq=setTimeout(()=>{scan(e.target.value);e.target.value=""},120)});
+// กด Enter ในช่องกรอก = ค้นหา
 $("q").addEventListener("keydown",e=>{if(e.key==="Enter"){clearTimeout(tq);scan(e.target.value);e.target.value=""}});
+// บนคอมพิวเตอร์ ให้เคอร์เซอร์รอในช่องสแกนทันที
 if(!matchMedia("(pointer:coarse)").matches&&S.user)$("q").focus();
 
-// list
+// ===== รายการรอพิมพ์ =====
+// ปุ่มในแต่ละรายการ: dec = ลดจำนวน | inc = เพิ่มจำนวน | del = ลบ (ส่งสถานะ "ยกเลิก" ไป Sheet)
 $("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;
  if(b.dataset.a==="dec"){if(S.items[i].n<=1)return;S.items[i].n--;snd(700,.05);logReq("upsert",S.items[i])}else if(b.dataset.a==="inc"){if(S.items[i].n>=99)return;S.items[i].n++;snd(900,.05);logReq("upsert",S.items[i])}else{logReq("cancel",S.items[i]);S.items.splice(i,1)}save();render()};
+// ล้างรายการทั้งหมด (ยกเลิกทุกแถวใน Sheet ด้วย)
 $("clr").onclick=()=>{if(S.items.length&&confirm("ล้างรายการทั้งหมด?")){S.items.forEach(x=>logReq("cancel",x));S.items=[];S.last=null;save();render()}};
 
-// PLU
+// ===== PLU (สินค้าชั่งน้ำหนัก) =====
 let pluItem=null;
+// plub = ถ้าไม่มี PLU ในตาราง ให้ลองหาจากบาร์โค้ดที่ขึ้นต้นด้วย 2100 + เลข PLU 4 หลัก
 function plub(p){const d=DB.find(x=>x.bc&&x.bc.startsWith("2100"+p));return d?{art:d.art,name:d.name}:null}
+// pluUpdate = ทุกครั้งที่พิมพ์เลข PLU: แสดงบาร์โค้ดที่แปลงได้ ค้นหาสินค้า และเปิด/ปิดปุ่ม "เพิ่มรายการ"
 function pluUpdate(){const v=$("pIn").value.replace(/\D/g,"");$("pIn").value=v;
  const p=v.padStart(4,"0");
  $("ean").innerHTML=v?`2100<b>${p}</b>${"0".repeat(13)}`:"";
  pluItem=v?(PLU[String(+v)]||plub(p)):null;
  $("pRes").innerHTML=!v?'<span style="color:var(--mut)">พิมพ์รหัส PLU 1–4 หลัก</span>':pluItem?`<b>Art ${pluItem.art}</b><br>${esc(pluItem.name)}`:"ไม่พบ PLU นี้";
  $("pAdd").disabled=!pluItem}
+// เปิด/ปิดหน้าต่าง PLU และกด "เพิ่มรายการ"
 $("pluBtn").onclick=()=>{$("pSz").textContent=S.size;$("pQ").textContent=S.qty;$("pIn").value="";pluUpdate();$("pluOv").classList.add("show");setTimeout(()=>$("pIn").focus(),50)};
 $("pIn").oninput=pluUpdate;
 $("pIn").onkeydown=e=>{if(e.key==="Enter"&&pluItem)$("pAdd").click()};
 $("pX").onclick=()=>{$("pluOv").classList.remove("show");$("q").focus()};
 $("pAdd").onclick=()=>{if(!pluItem)return;add({art:pluItem.art,bc:"PLU "+$("pIn").value,name:pluItem.name});$("pluOv").classList.remove("show")};
 
+// ===== แสดงผลหน้าจอ =====
+// render = วาดหน้าจอใหม่จากสถานะ S: สีตามขนาดป้าย, ชื่อผู้ใช้, การ์ดสินค้าล่าสุด, จำนวนรายการ, รายการรอพิมพ์
 function render(){
  const T={A3:["#1d4ed8","#2563eb"],A4:["#047857","#059669"],A5:["#5b21b6","#7c3aed"],A6:["#c2410c","#ea580c"]}[S.size]||["#5b21b6","#7c3aed"];
  document.documentElement.style.setProperty("--pur",T[0]);document.documentElement.style.setProperty("--pur2",T[1]);
@@ -262,19 +343,34 @@ function render(){
  $("list").innerHTML=S.items.map((x,i)=>`<div class="it"><div class="sb ${x.size}">${x.size}<small>×${x.n}</small></div>
   <div class="t"><b>${esc(x.name)}</b><span><b style="display:inline;font-size:12px;color:var(--ink)">${esc(x.art)}</b> · ${esc(x.bc)}</span></div><div class="rc"><div class="rr"><div class="stp"><button data-a="dec" data-i="${i}" ${x.n<=1?"disabled":""} aria-label="ลดจำนวน">−</button><span>${x.n}</span><button data-a="inc" data-i="${i}" ${x.n>=99?"disabled":""} aria-label="เพิ่มจำนวน">+</button></div><button class="del" data-a="del" data-i="${i}" aria-label="ลบรายการ">🗑</button></div>${rowSt(x)}</div></div>`).join("");
  $("clr").hidden=!S.items.length}
+// วาดหน้าจอครั้งแรก
 render();
+// ถ้าเคยกรอกชื่อไว้แล้ว ไม่ต้องแสดงหน้าต่างเริ่มใช้งานอีก
 if(S.user){$("setup").classList.remove("show")}
+// ===== ตารางค้นหาสินค้า (สร้างจากฐานข้อมูล) =====
+// IDX = ค้นแบบตรงตัว | NK = ค้นแบบตัดเลข 0 นำหน้า — ใช้กับทั้ง Art No และบาร์โค้ด
 const IDX=new Map();
+// nk = ทำตัวเลขให้เป็นรูปแบบมาตรฐาน (ตัด .0 ตัวอักษร และเลข 0 นำหน้า)
 function nk(s){return String(s||"").replace(/\.0+$/,"").replace(/\D/g,"").replace(/^0+/,"")}
+// ean = คำนวณเลขตรวจสอบตัวท้ายของบาร์โค้ด EAN-13
 function ean(s){s=s.padStart(12,"0").slice(-12);let t=0;for(let i=0;i<12;i++)t+=(+s[i])*(i%2?3:1);return String((10-t%10)%10)}
 const NK=new Map();
+// idx = สร้างตารางค้นหาใหม่หลังโหลดฐานข้อมูลเสร็จ (สินค้า 1 รายการมีได้หลายบาร์โค้ด)
 function idx(){IDX.clear();NK.clear();for(const d of DB){IDX.set(d.art,d);const k=nk(d.art);if(k&&!NK.has(k))NK.set(k,d);if(d.bc)for(const b of String(d.bc).split(/[,;\s\/|]+/)){if(!b)continue;IDX.set(b,d);const q=nk(b);if(q&&!NK.has(q))NK.set(q,d)}}}
+// find = ค้นหาสินค้าจากค่าที่สแกน ลองตามลำดับ: ตรงตัว → ตัดเลข 0 → ตัดเลขตรวจสอบ → เติมเลขตรวจสอบ
 function find(v){let d=IDX.get(v);if(d)return d;const k=nk(v);if(!k)return null;d=NK.get(k);if(d)return d;
  if(k.length>=12&&k.length<=14){d=NK.get(k.slice(0,-1).replace(/^0+/,""));if(d)return d}
  if(k.length===12){d=NK.get(k+ean(k));if(d)return d}
  return null}
+// ===== โหลดฐานข้อมูล =====
+// csv = แปลงข้อความ CSV เป็นตาราง (รองรับตัวคั่น , ; หรือ Tab และข้อความในเครื่องหมายคำพูด)
 function csv(t){t=t.replace(/^\uFEFF/,"");const L=t.split("\n",1)[0];const D=[",",";","\t"].map(s=>[s,L.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];const R=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===D){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";if(r.length>1||r[0])R.push(r);r=[]}else c+=ch}if(c||r.length){r.push(c);R.push(r)}return R}
+// load = ดึงไฟล์/ลิงก์ CSV (ถ้าได้หน้า HTML กลับมา เช่นหน้าล็อกอิน ถือว่าล้มเหลว)
 async function load(f){const res=await fetch(f,{cache:"no-cache"});if(!res.ok)throw 0;const tx=await res.text();if(/^\s*</.test(tx))throw 0;return csv(tx)}
+// ทำงานตอนเปิดหน้าเว็บ:
+//  1) โหลดสินค้าจาก Google Sheet (ถ้าล้มเหลวลอง item.csv แล้ว products.csv)
+//  2) จับคู่คอลัมน์จากหัวตาราง (Dept no, Barcode, Art No, Descr)
+//  3) สร้างตารางค้นหา  4) โหลด plu.csv (ถ้ามี)  5) วาดหน้าจอ
 (async()=>{
  try{const R=await (CFG.sheetCsv?load(CFG.sheetCsv).then(r=>{window.SRC="Google Sheet";return r}).catch(()=>load("item.csv")):load("item.csv")).catch(()=>load("products.csv"));const H=R.shift().map(h=>h.toLowerCase().trim());let ci={art:-1,bc:-1,name:-1};
   H.forEach((h,i)=>{if(/dept/.test(h))return;if(/bar/.test(h))ci.bc=i;else if(/art|item|รหัส/.test(h))ci.art=i;else if(/desc|name|ชื่อ|รายละเอียด/.test(h))ci.name=i});
