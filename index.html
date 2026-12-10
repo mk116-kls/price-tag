@@ -158,7 +158,7 @@ const DB=[
 const PLU={"83":{art:"9204",name:"ซาลารี่ นอก ยกกก.ละ"},"112":{art:"9318",name:"มะม่วงน้ำดอกไม้ กก.ละ"},"205":{art:"9477",name:"หมูสามชั้น กก.ละ"}};
 const DEPTS=[["🥬","FRUIT & VEGETABLES"],["🥩","BUTCHERY"],["🐟","FISH"],["🥖","BAKERY"],["🧊","FROZEN"],null,["🥫","DRY FOOD"],["🔌","NON FOOD"]];
 const SIZES=["A3","A4","A5","A6"];
-const CFG={https://docs.google.com/spreadsheets/d/1_su8auwhGKSDsnleSywsV9DzDnBAqi69bimLaBwWsWA/edit?gid=102420871#gid=102420871:"",https://script.google.com/macros/s/AKfycbygx2dPxotKMm81U7Cd72ITHmli_QvnzeHwlEzAktNu_GkAj1GlZVG5u-0zOpeZe9uLLw/exec:""};
+const CFG={sheetCsv:"https://docs.google.com/spreadsheets/d/1_su8auwhGKSDsnleSywsV9DzDnBAqi69bimLaBwWsWA/edit?gid=102420871#gid=102420871",logUrl:"https://script.google.com/macros/s/AKfycbygx2dPxotKMm81U7Cd72ITHmli_QvnzeHwlEzAktNu_GkAj1GlZVG5u-0zOpeZe9uLLw/exec"};
 let S={user:"",dept:"",sub:"",size:"A5",qty:1,items:[],last:null};
 try{const r=localStorage.getItem("ps_state");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const $=id=>document.getElementById(id);
