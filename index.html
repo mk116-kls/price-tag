@@ -32,8 +32,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
 .sizes small{position:absolute;top:2px;right:6px;font-size:9px;opacity:.6;font-weight:400}
 .wrap{padding:12px;display:grid;gap:12px;max-width:640px;margin:0 auto;width:100%}
 .card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.last{background:var(--tint);border-radius:14px;padding:14px;border-left:4px solid var(--pur2);margin-bottom:12px}
-.last .art{font-family:ui-monospace,Menlo,monospace;font-size:34px;font-weight:700;color:var(--pur2)}
+.last{background:var(--grnbg);border-radius:14px;padding:14px;border-left:4px solid var(--grn);margin-bottom:12px}
+.last .art{font-family:ui-monospace,Menlo,monospace;font-size:34px;font-weight:700;color:var(--grn)}
 .last .nm{font-weight:700;font-size:17px}.last .bc{color:var(--mut);font-size:13px}
 .badge{font-size:12px;font-weight:600;border-radius:14px;padding:4px 10px;color:#fff;background:var(--pur)}
 .ok{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--pur2)}
@@ -205,10 +205,11 @@ $("kb").onclick=()=>{const q=$("q");q.inputMode=q.inputMode==="none"?"text":"non
 
 // add
 function add(it){
- const ex=S.items.find(x=>x.art===it.art&&x.size===S.size);
- if(ex)ex.n+=S.qty;else S.items.unshift({art:it.art,bc:it.bc,name:it.name,size:S.size,n:S.qty});
- S.last={...it,size:S.size,n:S.qty};save();render();logReq(it)}
-function logReq(it){if(!CFG.logUrl)return;try{fetch(CFG.logUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({user:S.user,dept:S.dept,size:S.size,qty:S.qty,art:it.art,barcode:it.bc,name:it.name})}).catch(()=>{})}catch(e){}}
+ let ex=S.items.find(x=>x.art===it.art&&x.size===S.size);
+ if(ex)ex.n+=S.qty;else{ex={id:uid(),art:it.art,bc:it.bc,name:it.name,size:S.size,n:S.qty};S.items.unshift(ex)}
+ S.last={...it,size:S.size,n:S.qty};save();render();logReq("upsert",ex)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function logReq(a,x){if(!CFG.logUrl||!x)return;if(!x.id){x.id=uid();save()}try{fetch(CFG.logUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:a,id:x.id,user:S.user,dept:S.dept,size:x.size,qty:x.n,art:x.art,barcode:x.bc,name:x.name})}).catch(()=>{})}catch(e){}}
 function scan(v){v=v.trim();if(!v)return;
  const it=IDX.get(v)||IDX.get(v.replace(/^0+/,""));
  if(!it){toast("ไม่พบสินค้า: "+v+" (ฐานข้อมูล "+DB.length+" รายการ)");return null}add(it);return it}
@@ -220,8 +221,8 @@ if(!matchMedia("(pointer:coarse)").matches&&S.user)$("q").focus();
 
 // list
 $("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;
- if(b.dataset.a==="dec")S.items[i].n--;else S.items.splice(i,1);save();render()};
-$("clr").onclick=()=>{if(S.items.length&&confirm("ล้างรายการทั้งหมด?")){S.items=[];S.last=null;save();render()}};
+ if(b.dataset.a==="dec"){S.items[i].n--;logReq("upsert",S.items[i])}else{logReq("cancel",S.items[i]);S.items.splice(i,1)}save();render()};
+$("clr").onclick=()=>{if(S.items.length&&confirm("ล้างรายการทั้งหมด?")){S.items.forEach(x=>logReq("cancel",x));S.items=[];S.last=null;save();render()}};
 
 // PLU
 let pluItem=null;
@@ -245,12 +246,12 @@ function render(){
  [...$("sizes").children].forEach(b=>b.classList.toggle("on",b.dataset.s===S.size));
  $("qv").textContent=S.qty;$("dbn").textContent=DB.length.toLocaleString();
  const l=S.last;
- $("last").innerHTML=l?`<div class="last"><div class="ok"><span>✓ บันทึกแล้ว</span><span class="badge">${l.size} · ${l.n} ป้าย</span></div>
+ $("last").innerHTML=l?`<div class="last"><div class="ok"><span style="background:var(--card);border-radius:14px;padding:4px 10px">✓ ${CFG.logUrl?"บันทึกลง Sheet แล้ว":"บันทึกแล้ว"}</span><span class="badge">${l.size} · ${l.n} ป้าย</span></div>
   <small style="color:var(--mut)">ART NO</small><div class="art">${esc(l.art)}</div><div class="nm">${esc(l.name)}</div><div class="bc">${esc(l.bc)}</div></div>`
   :`<div class="rdy"><div class="row" style="justify-content:space-between"><span class="rtag">▣ พร้อมสแกน</span><span class="badge">${S.size}</span></div><div style="font-size:19px;font-weight:700;margin:14px 0 4px">ยิงบาร์โค้ดสินค้าได้เลย</div><div style="font-size:13px;color:var(--mut)">กดปุ่มยิงที่ตัวเครื่อง หรือแตะไอคอนบาร์โค้ดเพื่อสแกนด้วยกล้องมือถือ · F1–F4 เปลี่ยนขนาดป้าย</div></div>`;
  $("c1").textContent=S.items.length+" รายการ";$("c2").textContent=S.items.reduce((a,b)=>a+b.n,0)+" ป้าย";
  $("list").innerHTML=S.items.map((x,i)=>`<div class="it"><div class="sb ${x.size}">${x.size}<small>×${x.n}</small></div>
-  <div class="t"><b>${esc(x.name)}</b><span>${esc(x.art)} · ${esc(x.bc)}</span></div>
+  <div class="t"><b>${esc(x.name)}</b><span><b style="display:inline;font-size:12px;color:var(--ink)">${esc(x.art)}</b> · ${esc(x.bc)}</span></div><span style="color:#1a8f4d;font-weight:700;margin-right:2px">✓</span>
   ${x.n>1?`<button class="del m" data-a="dec" data-i="${i}">−</button>`:`<button class="del" data-a="del" data-i="${i}">🗑</button>`}</div>`).join("");
  $("clr").hidden=!S.items.length}
 render();
