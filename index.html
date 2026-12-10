@@ -39,6 +39,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
 .ok{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--pur2)}
 .empty{color:var(--mut);text-align:center;padding:14px;font-size:14px}
 .rdy{border:1.5px dashed var(--border-d,#c9d1cd);border-radius:14px;padding:16px;background:var(--bg);margin-bottom:12px}
+.sst{font-size:11px;line-height:1.25;font-weight:600;text-align:center;max-width:66px}
+@media(min-width:520px){.sst{max-width:none;white-space:nowrap;font-size:12px}}
 .rtag{display:inline-flex;gap:6px;background:var(--card);border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600}
 .scan{display:flex;gap:8px}
 .scan input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:16px;padding:14px 14px 14px 48px;font:inherit;font-size:16px;background:var(--card) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7872' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 9v6M11 9v6M13.5 9v6M16 9v6'/></svg>") no-repeat 15px center/24px;color:var(--ink);outline:0;transition:border-color .15s,box-shadow .15s}
@@ -107,7 +109,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
       </div>
       <div class="qty"><span>จำนวนป้ายต่อการสแกน</span>
         <div class="step"><button id="m">−</button><span id="qv">1</span><button id="p">+</button></div></div>
-      <div class="stat"><i class="dot"></i><span>ฐานข้อมูล <span id="dbn"></span> รายการ · <span id="dbs">ใช้ข้อมูลตัวอย่าง</span></span></div>
+      <div class="stat"><i class="dot"></i><span><span id="dbs">กำลังโหลดฐานข้อมูล…</span><br>ฐานข้อมูล <span id="dbn">0</span> รายการ<span id="dbt"></span></span></div>
     </div>
     <div class="card">
       <div class="lh"><b>รายการรอพิมพ์วันนี้</b><span><span class="pill" id="c1"></span><span class="pill" id="c2"></span></span></div>
@@ -145,17 +147,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
 <div class="toast" id="toast"></div>
 
 <script>
-const DB=[
- {art:"759350",bc:"27593509",name:"บลูเบอร์รี่ 200 กรัม - แพ็คละ"},
- {art:"275314",bc:"8851123241281",name:"เอ็ม-150 ฝาเหลือง 150 มล. X 10"},
- {art:"819218",bc:"8851959227015",name:"TNโค้ก330มล.X24ขวด"},
- {art:"194695",bc:"2500001946959",name:"เมจิกฟาร์มน้ำมะพร้าวน้ำหอม240..."},
- {art:"828963",bc:"8858891303524",name:"อิชิตันชาเขียวน้ำผึ้งมะนาว280..."},
- {art:"114978",bc:"8850999018584",name:"เบียร์สิโอใหญ่ 620 มล. X12 ขวด"},
- {art:"100231",bc:"8850006001234",name:"นมสดพาสเจอร์ไรส์ 1 ลิตร"},
- {art:"100562",bc:"8850144012345",name:"น้ำดื่ม 1.5 ลิตร แพ็ค 6"}
-];
-const PLU={"83":{art:"9204",name:"ซาลารี่ นอก ยกกก.ละ"},"112":{art:"9318",name:"มะม่วงน้ำดอกไม้ กก.ละ"},"205":{art:"9477",name:"หมูสามชั้น กก.ละ"}};
+const DB=[];
+const PLU={};
 const DEPTS=[["🥬","FRUIT & VEGETABLES"],["🥩","BUTCHERY"],["🐟","FISH"],["🥖","BAKERY"],["🧊","FROZEN"],null,["🥫","DRY FOOD"],["🔌","NON FOOD"]];
 const SIZES=["A3","A4","A5","A6"];
 const CFG={sheetCsv:"https://docs.google.com/spreadsheets/d/1_su8auwhGKSDsnleSywsV9DzDnBAqi69bimLaBwWsWA/gviz/tq?tqx=out:csv&gid=102420871",logUrl:"https://script.google.com/macros/s/AKfycbygx2dPxotKMm81U7Cd72ITHmli_QvnzeHwlEzAktNu_GkAj1GlZVG5u-0zOpeZe9uLLw/exec"};
@@ -164,12 +157,13 @@ try{const r=localStorage.getItem("ps_state");if(r)S=Object.assign(S,JSON.parse(r
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem("ps_state",JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let AC;function snd(f,d){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),1600)}
 
 // setup
 let tmpDept="",tmpSub="";
 $("depts").innerHTML=DEPTS.map(d=>d?`<button data-d="${d[1]}"><span style="font-size:22px">${d[0]}</span>${d[1].replace(" & "," &<br>")}</button>`:"<span></span>").join("");
-$("depts").onclick=e=>{const b=e.target.closest("button");if(!b)return;tmpDept=b.dataset.d;tmpSub="";
+$("depts").onclick=e=>{const b=e.target.closest("button");if(!b)return;snd(660,.09);tmpDept=b.dataset.d;tmpSub="";
  [...$("depts").children].forEach(x=>x.classList.toggle("on",x===b));$("sub").hidden=tmpDept!=="DRY FOOD 1";
  [...$("sub").querySelectorAll("button")].forEach(x=>x.classList.remove("on"))};
 $("sub").onclick=e=>{const b=e.target.closest("button");if(!b)return;tmpSub=b.dataset.s;[...$("sub").querySelectorAll("button")].forEach(x=>x.classList.toggle("on",x===b))};
@@ -182,7 +176,7 @@ $("who").onclick=()=>{$("name").value=S.user;$("setup").classList.add("show")};
 // sizes
 $("sizes").innerHTML=SIZES.map((s,i)=>`<button data-s="${s}"><i></i>${s}<small>F${i+1}</small></button>`).join("");
 $("sizes").onclick=e=>{const b=e.target.closest("button");if(b)setSize(b.dataset.s)};
-function setSize(s){S.size=s;save();render();toast("ขนาดป้าย "+s)}
+function setSize(s){snd([523,659,784,988][SIZES.indexOf(s)]||660,.11);S.size=s;save();render();toast("ขนาดป้าย "+s)}
 document.addEventListener("keydown",e=>{const m=/^F([1-4])$/.exec(e.key);if(m){e.preventDefault();setSize(SIZES[m[1]-1])}});
 
 // qty
@@ -210,7 +204,10 @@ function add(it){
  S.last={...it,size:S.size,n:S.qty};save();render();logReq("upsert",ex)}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function lbl(){if(!CFG.logUrl)return"บันทึกในเครื่องแล้ว";const s=window.LOGST;return s==="ok"?"บันทึกลง Sheet แล้ว":s==="err"?"ส่งเข้า Sheet ไม่สำเร็จ":s==="unk"?"ส่งเข้า Sheet แล้ว (ยืนยันไม่ได้)":"กำลังส่งเข้า Sheet…"}
-function logReq(a,x){if(!CFG.logUrl||!x)return;if(!x.id){x.id=uid();save()}try{window.LOGST="";render();fetch(CFG.logUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:a,id:x.id,user:S.user,dept:S.dept,size:x.size,qty:x.n,art:x.art,barcode:x.bc,name:x.name})}).then(r=>r.text()).then(t=>{window.LOGST=/^ok/.test(t.trim())?"ok":"err";window.LOGMSG=t.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,140);render()}).catch(()=>{window.LOGST="unk";render()})}catch(e){}}
+function rowSt(x){const s=x.st;if(!CFG.logUrl||!s)return"";const m={ok:["บันทึกลง Sheet แล้ว","#1a8f4d"],sending:["กำลังส่ง…","#b45309"],unk:["ส่งแล้ว (ยืนยันไม่ได้)","#b45309"],err:["ส่งไม่สำเร็จ","#d4343f"]}[s];return m?`<span class="sst" style="color:${m[1]}">${m[0]}</span>`:""}
+S.items.forEach(x=>{if(x.st==="sending")x.st="unk"});
+function logReq(a,x){if(!CFG.logUrl||!x)return;if(!x.id)x.id=uid();if(a==="upsert")x.st="sending";save();window.LOGST="";render();
+ try{fetch(CFG.logUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:a,id:x.id,user:S.user,dept:S.dept,size:x.size,qty:x.n,art:x.art,barcode:x.bc,name:x.name})}).then(r=>r.text()).then(t=>{const ok=/^ok/.test(t.trim());window.LOGST=ok?"ok":"err";window.LOGMSG=t.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,140);if(a==="upsert"){x.st=ok?"ok":"err";save()}render()}).catch(()=>{window.LOGST="unk";if(a==="upsert"){x.st="unk";save()}render()})}catch(e){}}
 function scan(v){v=v.trim();if(!v)return;
  const it=IDX.get(v)||IDX.get(v.replace(/^0+/,""));
  if(!it){toast("ไม่พบสินค้า: "+v+" (ฐานข้อมูล "+DB.length+" รายการ)");return null}add(it);return it}
@@ -252,7 +249,7 @@ function render(){
   :`<div class="rdy"><div class="row" style="justify-content:space-between"><span class="rtag">▣ พร้อมสแกน</span><span class="badge">${S.size}</span></div><div style="font-size:19px;font-weight:700;margin:14px 0 4px">ยิงบาร์โค้ดสินค้าได้เลย</div><div style="font-size:13px;color:var(--mut)">กดปุ่มยิงที่ตัวเครื่อง หรือแตะไอคอนบาร์โค้ดเพื่อสแกนด้วยกล้องมือถือ · F1–F4 เปลี่ยนขนาดป้าย</div></div>`;
  $("c1").textContent=S.items.length+" รายการ";$("c2").textContent=S.items.reduce((a,b)=>a+b.n,0)+" ป้าย";
  $("list").innerHTML=S.items.map((x,i)=>`<div class="it"><div class="sb ${x.size}">${x.size}<small>×${x.n}</small></div>
-  <div class="t"><b>${esc(x.name)}</b><span><b style="display:inline;font-size:12px;color:var(--ink)">${esc(x.art)}</b> · ${esc(x.bc)}</span></div><span style="color:#1a8f4d;font-weight:700;margin-right:2px">✓</span>
+  <div class="t"><b>${esc(x.name)}</b><span><b style="display:inline;font-size:12px;color:var(--ink)">${esc(x.art)}</b> · ${esc(x.bc)}</span></div><span style="color:#1a8f4d;font-weight:700;margin-right:2px">✓</span>${rowSt(x)}
   ${x.n>1?`<button class="del m" data-a="dec" data-i="${i}">−</button>`:`<button class="del" data-a="del" data-i="${i}">🗑</button>`}</div>`).join("");
  $("clr").hidden=!S.items.length}
 render();
@@ -266,7 +263,7 @@ async function load(f){const res=await fetch(f,{cache:"no-cache"});if(!res.ok)th
   H.forEach((h,i)=>{if(/dept/.test(h))return;if(/bar/.test(h))ci.bc=i;else if(/art|item|รหัส/.test(h))ci.art=i;else if(/desc|name|ชื่อ|รายละเอียด/.test(h))ci.name=i});
   if(ci.art<0)ci=H.length>=4?{bc:1,art:2,name:3}:{art:0,bc:1,name:2};
   const A=[];for(const x of R){const a=(x[ci.art]||"").trim();if(a)A.push({art:a,bc:ci.bc>=0?(x[ci.bc]||"").trim():"",name:ci.name>=0?(x[ci.name]||"").trim():""})}
-  if(A.length){DB.length=0;for(const a of A)DB.push(a);$("dbs").textContent="โหลดจาก "+(window.SRC||"item.csv")+" เมื่อ "+new Date().toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · อัปเดตแล้ว · แถวแรก: Art "+A[0].art+" / Barcode "+A[0].bc}else $("dbs").textContent="อ่านไฟล์ได้แต่ไม่พบข้อมูล ตรวจหัวคอลัมน์ · ใช้ข้อมูลตัวอย่าง"}catch(e){$("dbs").textContent=CFG.sheetCsv?"เชื่อม Google Sheet ไม่สำเร็จ (ตรวจลิงก์หรือการ Publish) · ใช้ข้อมูลตัวอย่าง":"ยังไม่ได้ใส่ลิงก์ Google Sheet ใน CFG · ใช้ข้อมูลตัวอย่าง"}
+  if(A.length){DB.length=0;for(const a of A)DB.push(a);const g=window.SRC==="Google Sheet";$("dbs").textContent=g?"เชื่อมต่อ Google Sheet แล้ว · ซิงก์รายการอัตโนมัติ":"โหลดจากไฟล์ "+(window.SRC||"item.csv")+" แล้ว";$("dbt").textContent=" · โหลดเมื่อ "+new Date().toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}else $("dbs").textContent="เชื่อมต่อแล้วแต่ไม่พบข้อมูล · ตรวจหัวคอลัมน์ (Dept no, Barcode, Art No, Descr)"}catch(e){$("dbs").textContent=CFG.sheetCsv?"เชื่อมต่อ Google Sheet ไม่สำเร็จ · ตรวจลิงก์หรือสิทธิ์การแชร์ (Anyone with the link)":"ยังไม่ได้ตั้งค่าลิงก์ Google Sheet ใน CFG"}
  idx();
  try{const R=await load("plu.csv");R.shift();for(const x of R){const p=String(+(x[0]||"").trim());if(p!=="NaN"&&x[1])PLU[p]={art:x[1].trim(),name:(x[2]||"").trim()}}}catch(e){}
  render()})();
