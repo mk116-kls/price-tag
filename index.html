@@ -215,7 +215,7 @@ function add(it){
  okBeep();S.last={...it,size:S.size,n:S.qty};save();render();logReq("upsert",ex);flash()}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function lbl(){if(!CFG.logUrl)return"บันทึกในเครื่องแล้ว";const s=window.LOGST;return s==="ok"?"บันทึกลง Sheet แล้ว":s==="err"?"ส่งเข้า Sheet ไม่สำเร็จ":s==="unk"?"ส่งเข้า Sheet แล้ว (ยืนยันไม่ได้)":"กำลังส่งเข้า Sheet…"}
-function rowSt(x){const s=x.st;if(!CFG.logUrl||!s)return"";const m={ok:["บันทึกลง Sheet แล้ว","#1a8f4d"],sending:["กำลังส่ง…","#b45309"],unk:["ส่งแล้ว (ยืนยันไม่ได้)","#b45309"],err:["ส่งไม่สำเร็จ","#d4343f"]}[s];return m?`<span class="sst" style="color:${m[1]}">${m[0]}</span>`:""}
+function rowSt(x){const s=x.st;if(!CFG.logUrl||!s)return"";const m={ok:["✓ บันทึกลง Sheet แล้ว","#1a8f4d"],sending:["กำลังส่ง…","#b45309"],unk:["ส่งแล้ว (ยืนยันไม่ได้)","#b45309"],err:["⚠ ส่งไม่สำเร็จ","#d4343f"]}[s];return m?`<span class="sst" style="color:${m[1]}">${m[0]}</span>`:""}
 S.items.forEach(x=>{if(x.st==="sending")x.st="unk"});
 function logReq(a,x){if(!CFG.logUrl||!x)return;if(!x.id)x.id=uid();if(a==="upsert")x.st="sending";save();window.LOGST="";render();
  try{fetch(CFG.logUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:a,id:x.id,user:S.user,dept:S.dept,size:x.size,qty:x.n,art:x.art,barcode:x.bc,name:x.name})}).then(r=>r.text()).then(t=>{const ok=/^ok/.test(t.trim());window.LOGST=ok?"ok":"err";window.LOGMSG=t.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,140);if(a==="upsert"){x.st=ok?"ok":"err";save()}render()}).catch(()=>{window.LOGST="unk";if(a==="upsert"){x.st="unk";save()}render()})}catch(e){}}
@@ -260,7 +260,7 @@ function render(){
   :`<div class="rdy"><div class="row" style="justify-content:space-between"><span class="rtag">▣ พร้อมสแกน</span><span class="badge">${S.size}</span></div><div style="font-size:19px;font-weight:700;margin:14px 0 4px">ยิงบาร์โค้ดสินค้าได้เลย</div><div style="font-size:13px;color:var(--mut)">กดปุ่มยิงที่ตัวเครื่อง หรือแตะไอคอนบาร์โค้ดเพื่อสแกนด้วยกล้องมือถือ · F1–F4 เปลี่ยนขนาดป้าย</div></div>`;
  $("c1").textContent=S.items.length+" รายการ";$("c2").textContent=S.items.reduce((a,b)=>a+b.n,0)+" ป้าย";
  $("list").innerHTML=S.items.map((x,i)=>`<div class="it"><div class="sb ${x.size}">${x.size}<small>×${x.n}</small></div>
-  <div class="t"><b>${esc(x.name)}</b><span><b style="display:inline;font-size:12px;color:var(--ink)">${esc(x.art)}</b> · ${esc(x.bc)}</span></div><div class="rc"><div class="rr"><span class="ck">✓</span><div class="stp"><button data-a="dec" data-i="${i}" ${x.n<=1?"disabled":""} aria-label="ลดจำนวน">−</button><span>${x.n}</span><button data-a="inc" data-i="${i}" ${x.n>=99?"disabled":""} aria-label="เพิ่มจำนวน">+</button></div><button class="del" data-a="del" data-i="${i}" aria-label="ลบรายการ">🗑</button></div>${rowSt(x)}</div></div>`).join("");
+  <div class="t"><b>${esc(x.name)}</b><span><b style="display:inline;font-size:12px;color:var(--ink)">${esc(x.art)}</b> · ${esc(x.bc)}</span></div><div class="rc"><div class="rr"><div class="stp"><button data-a="dec" data-i="${i}" ${x.n<=1?"disabled":""} aria-label="ลดจำนวน">−</button><span>${x.n}</span><button data-a="inc" data-i="${i}" ${x.n>=99?"disabled":""} aria-label="เพิ่มจำนวน">+</button></div><button class="del" data-a="del" data-i="${i}" aria-label="ลบรายการ">🗑</button></div>${rowSt(x)}</div></div>`).join("");
  $("clr").hidden=!S.items.length}
 render();
 if(S.user){$("setup").classList.remove("show")}
